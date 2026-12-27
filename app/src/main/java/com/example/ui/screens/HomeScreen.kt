@@ -261,7 +261,7 @@ fun HomeScreen(
                     StudioMetricTile(
                         icon = Icons.Rounded.Pets,
                         count = "${WildToonCatalog.animalPresets.size + savedCharacterCount}",
-                        label = "Animals",
+                        label = "Cast",
                         container = MaterialTheme.colorScheme.secondaryContainer,
                         content = MaterialTheme.colorScheme.onSecondaryContainer,
                         onClick = onOpenLibraryCharacters,

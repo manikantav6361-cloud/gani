@@ -48,12 +48,12 @@ class WildToonAiService {
             "title" to Schema.string(description = "Short vivid scene title"),
             "characters" to Schema.array(
                 items = Schema.string(),
-                description = "Animal character names appearing in this scene"
+                description = "Exact character names (animals, people, or numbered/variant copies like Baby Elephant or Monkey #2) appearing in this scene"
             ),
             "background" to Schema.string(description = "Specific environment background name"),
-            "action" to Schema.string(description = "Character movements, interactions, and animation cues"),
+            "action" to Schema.string(description = "Vivid physical movements and interactions using clear verbs like hop, jump, wave, dance, walk, run, swim, fly, or splash"),
             "dialogue" to Schema.string(description = "Spoken line for this scene"),
-            "speaker" to Schema.string(description = "Speaking animal character name"),
+            "speaker" to Schema.string(description = "Exact speaking character name from the scene characters"),
             "cameraAngle" to Schema.string(description = "Wide Shot, Close-Up, Tracking Pan, Low Hero Angle, or Bird's-Eye View"),
             "expression" to Schema.string(description = "Facial expression like Happy, Excited, Surprised, Curious"),
             "soundEffect" to Schema.string(description = "Short SFX cue like River splash, Chimes, Footsteps"),
@@ -98,7 +98,7 @@ class WildToonAiService {
             modelName = "gemini-4-hydrogen",
             generationConfig = storyboardConfig(ThinkingLevel.LOW),
             systemInstruction = content {
-                text("You are WildToon AI's animation storyboard director. Create joyful, original, family-friendly animal cartoon storyboards. Never copy copyrighted characters. Return valid JSON matching the schema.")
+                text("You are WildToon AI's animation storyboard director. Create joyful, original, family-friendly animal and people cartoon storyboards. Keep every requested character—including multiple characters from the same group or species—visually distinct and active with lively physical movement cues. Never copy copyrighted characters. Return valid JSON matching the schema.")
             },
         )
     }
@@ -108,7 +108,7 @@ class WildToonAiService {
             modelName = "gemini-3.5-flash-lite",
             generationConfig = storyboardConfig(ThinkingLevel.MINIMAL),
             systemInstruction = content {
-                text("You are WildToon AI's animation storyboard director. Create joyful, original, family-friendly animal cartoon storyboards. Never copy copyrighted characters. Return valid JSON matching the schema.")
+                text("You are WildToon AI's animation storyboard director. Create joyful, original, family-friendly animal and people cartoon storyboards. Keep every requested character—including multiple characters from the same group or species—visually distinct and active with lively physical movement cues. Never copy copyrighted characters. Return valid JSON matching the schema.")
             },
         )
     }
@@ -215,13 +215,13 @@ class WildToonAiService {
             }
 
             val aiPrompt = """
-                Create an original $style animal cartoon storyboard in $language.
+                Create an original $style animal and people cartoon storyboard in $language.
                 User idea: $prompt
                 Cast: $castDetails
                 Primary setting: $backgroundName ($backgroundCategory), Time of Day: $timeOfDay, Weather: $weather
                 Target duration: ${targetDurationSec}s across EXACTLY $desiredScenes scenes.
                 Dialogue language: $language (write every spoken dialogue line naturally in $language).
-                Keep character appearances and personalities strictly consistent across every scene.
+                IMPORTANT: Keep every cast member listed — including multiple characters of the same group or species (like Baby Elephant and Elder Elephant, or Monkey #1 and Monkey #2) — visually distinct and active with lively physical action verbs (hop, wave, dance, walk, run, swim, fly, splash) and spoken dialogue.
             """.trimIndent()
 
             val jsonString = runWithFallback(primaryStoryboardModel, fallbackStoryboardModel) { model ->
@@ -291,7 +291,7 @@ class WildToonAiService {
     ): Result<CartoonProject> {
         return try {
             val mappingLine = if (characterRoleMap.isEmpty()) {
-                "Auto-assign fitting animal species to every speaking role."
+                "Auto-assign fitting animal or human characters to every speaking role."
             } else {
                 characterRoleMap.entries.joinToString(", ") { "${it.key} -> ${it.value}" }
             }

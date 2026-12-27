@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Lock
@@ -60,7 +61,6 @@ import com.example.data.SavedCharacter
 import com.example.data.WildToonCatalog
 import com.example.media.MediaCacheAndImport
 import com.example.ui.components.ScrollableOptionChips
-import com.example.ui.components.WrappingOptionChips
 
 private const val EXAMPLE_PROMPT =
     "A cute baby elephant and a clever monkey are playing together in a beautiful green forest. Suddenly, they find a mysterious treasure box near a river."
@@ -117,7 +117,9 @@ fun CreateScreen(
     val context = LocalContext.current
     var promptText by remember { mutableStateOf(EXAMPLE_PROMPT) }
     var scriptText by remember { mutableStateOf(EXAMPLE_SCRIPT) }
-    var selectedAnimals by remember { mutableStateOf(setOf("Elephant", "Monkey")) }
+    var selectedCast by remember { mutableStateOf(listOf("Baby Elephant", "Monkey")) }
+    var castGroupFilter by remember { mutableStateOf("All") }
+    var castVariant by remember { mutableStateOf("Standard") }
     var selectedStyle by remember { mutableStateOf(WildToonCatalog.animationStyles.first()) }
     var bgCategory by remember { mutableStateOf("NATURAL") }
     var selectedBg by remember { mutableStateOf("Green Forest") }
@@ -316,7 +318,7 @@ fun CreateScreen(
                             )
 
                             if (detectedScriptRoles.isNotEmpty()) {
-                                Text("Assign Animals to Detected Roles", style = MaterialTheme.typography.titleSmall)
+                                Text("Assign Animals or People to Detected Roles", style = MaterialTheme.typography.titleSmall)
                                 detectedScriptRoles.forEach { role ->
                                     val assigned = roleAssignments[role]
                                         ?: WildToonCatalog.animalPresets.firstOrNull { it.species.equals(role, ignoreCase = true) }?.species
@@ -336,12 +338,57 @@ fun CreateScreen(
                 }
             }
 
-            // Animal Character Selection (Prompt Mode)
+            // Grouped Animals & People Cast Selection (Prompt Mode)
             if (mode == "PROMPT") {
                 item {
-                    SectionCard("Animal Characters (${selectedAnimals.size} selected)") {
+                    val filteredCast = remember(castGroupFilter) {
+                        if (castGroupFilter == "All") WildToonCatalog.animalPresets
+                        else WildToonCatalog.animalPresets.filter { it.group == castGroupFilter }
+                    }
+                    SectionCard("Characters: Animals & People (${selectedCast.size}/12)") {
+                        Text(
+                            "Pick multiple animals, people, or extra copies from the same group (tap again to add #2, #3, etc.).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+
+                        // Removable Selected Cast tray
+                        Text("Selected Cast", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            selectedCast.forEach { name ->
+                                val preset = WildToonCatalog.findAnimal(name)
+                                FilterChip(
+                                    selected = true,
+                                    onClick = {
+                                        if (selectedCast.size > 1) {
+                                            selectedCast = selectedCast - name
+                                        }
+                                    },
+                                    label = { Text("${preset.emoji} $name", maxLines = 1) },
+                                    trailingIcon = if (selectedCast.size > 1) {
+                                        {
+                                            Icon(
+                                                Icons.Rounded.Close,
+                                                contentDescription = "Remove $name",
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        }
+                                    } else null,
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                        selectedTrailingIconColor = MaterialTheme.colorScheme.onPrimary,
+                                    ),
+                                )
+                            }
+                        }
+
                         if (savedCharacters.isNotEmpty()) {
-                            Text("Your Saved Custom Cast", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                            Text("Your Saved Custom Cast", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -349,9 +396,16 @@ fun CreateScreen(
                                 savedCharacters.forEach { saved ->
                                     val label = saved.name
                                     FilterChip(
-                                        selected = label in selectedAnimals,
+                                        selected = label in selectedCast,
                                         onClick = {
-                                            selectedAnimals = if (label in selectedAnimals) selectedAnimals - label else selectedAnimals + label
+                                            selectedCast = if (label in selectedCast) {
+                                                if (selectedCast.size > 1) selectedCast - label else selectedCast
+                                            } else if (selectedCast.size < 12) {
+                                                selectedCast + label
+                                            } else {
+                                                onMessage("Maximum 12 cast members per story.")
+                                                selectedCast
+                                            }
                                         },
                                         label = { Text("${saved.name} (${saved.species})") },
                                         colors = FilterChipDefaults.filterChipColors(
@@ -362,22 +416,60 @@ fun CreateScreen(
                                 }
                             }
                         }
-                        Text("WildToon Animal Library (22 species)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        WrappingOptionChips(
-                            options = WildToonCatalog.animalPresets.map { "${it.emoji} ${it.species}" },
-                            selectedSet = selectedAnimals.map { name ->
-                                val preset = WildToonCatalog.findAnimal(name)
-                                "${preset.emoji} ${preset.species}"
-                            }.toSet(),
-                            onToggle = { display ->
-                                val species = display.substringAfter(' ')
-                                selectedAnimals = if (species in selectedAnimals) {
-                                    (selectedAnimals - species).ifEmpty { setOf(species) }
-                                } else {
-                                    (selectedAnimals + species).take(10).toSet()
-                                }
-                            },
+
+                        Text("Group Filter", style = MaterialTheme.typography.labelMedium)
+                        ScrollableOptionChips(
+                            options = WildToonCatalog.castGroups,
+                            selected = castGroupFilter,
+                            onSelected = { castGroupFilter = it },
                         )
+
+                        Text("Variant / Role Tag (to mix multiple from same group)", style = MaterialTheme.typography.labelMedium)
+                        ScrollableOptionChips(
+                            options = WildToonCatalog.characterVariants,
+                            selected = castVariant,
+                            onSelected = { castVariant = it },
+                        )
+
+                        Text(
+                            "Tap to Add (${filteredCast.size} in $castGroupFilter)",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            filteredCast.forEach { preset ->
+                                val countForSpecies = selectedCast.count {
+                                    WildToonCatalog.findAnimal(it).species.equals(preset.species, true)
+                                }
+                                FilterChip(
+                                    selected = countForSpecies > 0,
+                                    onClick = {
+                                        if (selectedCast.size < 12) {
+                                            val nextName = WildToonCatalog.nextCastLabel(
+                                                baseSpecies = preset.species,
+                                                variant = castVariant,
+                                                existingCast = selectedCast,
+                                            )
+                                            selectedCast = selectedCast + nextName
+                                        } else {
+                                            onMessage("Maximum 12 cast members per story.")
+                                        }
+                                    },
+                                    label = {
+                                        val suffix = if (countForSpecies > 0) " ($countForSpecies) +" else " +"
+                                        Text("${preset.emoji} ${preset.species}$suffix", maxLines = 1)
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    ),
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -495,7 +587,7 @@ fun CreateScreen(
                         if (mode == "PROMPT") {
                             onGeneratePrompt(
                                 promptText,
-                                selectedAnimals.toList(),
+                                selectedCast,
                                 selectedStyle,
                                 selectedBg,
                                 bgCategory,

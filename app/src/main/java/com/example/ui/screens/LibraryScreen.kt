@@ -104,6 +104,11 @@ fun LibraryScreen(
 ) {
     var selectedTab by remember(initialTab) { mutableStateOf(initialTab) }
     var showCustomCharDialog by remember { mutableStateOf(false) }
+    var castGroupFilter by remember { mutableStateOf("All") }
+    val filteredPresets = remember(castGroupFilter) {
+        if (castGroupFilter == "All") WildToonCatalog.animalPresets
+        else WildToonCatalog.animalPresets.filter { it.group == castGroupFilter }
+    }
     var bgCategoryFilter by remember { mutableStateOf("NATURAL") }
     var bgTimeOfDay by remember { mutableStateOf("Day") }
     var bgWeather by remember { mutableStateOf("Sunny") }
@@ -206,7 +211,7 @@ fun LibraryScreen(
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Create Custom Animal Character")
+                        Text("Create Custom Character")
                     }
                 }
 
@@ -268,7 +273,18 @@ fun LibraryScreen(
                 }
 
                 item {
-                    Text("Animal Character Library (22 Species)", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Animals & People Library (${filteredPresets.size}/${WildToonCatalog.animalPresets.size})",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+
+                item {
+                    ScrollableOptionChips(
+                        options = WildToonCatalog.castGroups,
+                        selected = castGroupFilter,
+                        onSelected = { castGroupFilter = it },
+                    )
                 }
 
                 item {
@@ -277,7 +293,7 @@ fun LibraryScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        WildToonCatalog.animalPresets.forEach { preset ->
+                        filteredPresets.forEach { preset ->
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
                                 shape = RoundedCornerShape(18.dp),
@@ -520,7 +536,7 @@ private fun CustomCharacterDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Create Animal Character") },
+        title = { Text("Create Character") },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -533,6 +549,7 @@ private fun CustomCharacterDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Text("Species / Human Role", style = MaterialTheme.typography.labelSmall)
                 ScrollableOptionChips(
                     options = WildToonCatalog.animalPresets.map { it.species },
                     selected = species,

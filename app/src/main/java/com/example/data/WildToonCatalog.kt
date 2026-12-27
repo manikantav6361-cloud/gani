@@ -10,6 +10,8 @@ data class AnimalPreset(
     val defaultVoiceGender: String,
     val defaultPitch: Double,
     val tag: String,
+    val group: String = "Wild Mammals",
+    val isHuman: Boolean = false,
 )
 
 data class BackgroundPreset(
@@ -23,29 +25,65 @@ data class BackgroundPreset(
 )
 
 object WildToonCatalog {
+    val castGroups = listOf(
+        "All",
+        "Wild Mammals",
+        "Pets & Farm",
+        "Birds, Reptiles & Aquatic",
+        "People & Humans",
+    )
+
+    val characterVariants = listOf(
+        "Standard",
+        "Baby",
+        "Kid",
+        "Adult",
+        "Elder",
+        "Hero",
+        "Royal",
+        "Tiny",
+    )
+
     val animalPresets: List<AnimalPreset> = listOf(
-        AnimalPreset("Lion", "\uD83E\uDD81", "#E69B19", "Brave and noble leader", "MALE", 0.78, "Royal"),
-        AnimalPreset("Tiger", "\uD83D\uDC2F", "#E86F1A", "Bold and energetic", "MALE", 0.85, "Fierce"),
-        AnimalPreset("Elephant", "\uD83D\uDC18", "#7E94A6", "Gentle and wise friend", "MALE", 0.72, "Gentle"),
-        AnimalPreset("Monkey", "\uD83D\uDC12", "#8C5835", "Clever and mischievous", "MALE", 1.32, "Playful"),
-        AnimalPreset("Rabbit", "\uD83D\uDC30", "#E38BA7", "Quick and curious", "FEMALE", 1.38, "Sweet"),
-        AnimalPreset("Dog", "\uD83D\uDC36", "#B67C43", "Loyal and joyful", "MALE", 1.12, "Buddy"),
-        AnimalPreset("Cat", "\uD83D\uDC31", "#D98A4E", "Smart and witty", "FEMALE", 1.25, "Clever"),
-        AnimalPreset("Bear", "\uD83D\uDC3B", "#6F4A33", "Warm and cuddly", "MALE", 0.70, "Cozy"),
-        AnimalPreset("Fox", "\uD83E\uDD8A", "#E86826", "Adventurous and sharp", "MALE", 1.18, "Spark"),
-        AnimalPreset("Deer", "\uD83E\uDD8C", "#AE764A", "Graceful and kind", "FEMALE", 1.15, "Calm"),
-        AnimalPreset("Panda", "\uD83D\uDC3C", "#3D4C45", "Cheerful foodie", "MALE", 0.92, "Chill"),
-        AnimalPreset("Giraffe", "\uD83E\uDD92", "#D9A436", "Tall optimist", "FEMALE", 1.08, "Bright"),
-        AnimalPreset("Zebra", "\uD83E\uDD93", "#4F5A62", "Fast and musical", "MALE", 1.02, "Upbeat"),
-        AnimalPreset("Crocodile", "\uD83D\uDC0A", "#3B7A4A", "Goofy river guardian", "MALE", 0.68, "Comic"),
-        AnimalPreset("Penguin", "\uD83D\uDC27", "#2B4C7E", "Bubbly explorer", "FEMALE", 1.30, "Peppy"),
-        AnimalPreset("Parrot", "\uD83E\uDD9C", "#139A8A", "Chatty storyteller", "ANIMAL", 1.48, "Talker"),
-        AnimalPreset("Wolf", "\uD83D\uDC3A", "#5B6C7A", "Protective dreamer", "MALE", 0.80, "Hero"),
-        AnimalPreset("Horse", "\uD83D\uDC34", "#8B5232", "Swift and encouraging", "FEMALE", 0.95, "Swift"),
-        AnimalPreset("Cow", "\uD83D\uDC2E", "#5A625E", "Friendly farm neighbor", "FEMALE", 0.88, "Warm"),
-        AnimalPreset("Squirrel", "\uD83D\uDC3F\uFE0F", "#B86B34", "Super speedy collector", "ANIMAL", 1.52, "Zippy"),
-        AnimalPreset("Kangaroo", "\uD83E\uDD98", "#C47D3B", "Bouncy adventurer", "FEMALE", 1.14, "Bouncy"),
-        AnimalPreset("Dinosaur", "\uD83E\uDD95", "#2E9C62", "Big-hearted dino pal", "MALE", 0.65, "Epic"),
+        // Wild Mammals
+        AnimalPreset("Lion", "\uD83E\uDD81", "#E69B19", "Brave and noble leader", "MALE", 0.78, "Royal", "Wild Mammals"),
+        AnimalPreset("Tiger", "\uD83D\uDC2F", "#E86F1A", "Bold and energetic", "MALE", 0.85, "Fierce", "Wild Mammals"),
+        AnimalPreset("Elephant", "\uD83D\uDC18", "#7E94A6", "Gentle and wise friend", "MALE", 0.72, "Gentle", "Wild Mammals"),
+        AnimalPreset("Monkey", "\uD83D\uDC12", "#8C5835", "Clever and mischievous", "MALE", 1.32, "Playful", "Wild Mammals"),
+        AnimalPreset("Bear", "\uD83D\uDC3B", "#6F4A33", "Warm and cuddly", "MALE", 0.70, "Cozy", "Wild Mammals"),
+        AnimalPreset("Fox", "\uD83E\uDD8A", "#E86826", "Adventurous and sharp", "MALE", 1.18, "Spark", "Wild Mammals"),
+        AnimalPreset("Deer", "\uD83E\uDD8C", "#AE764A", "Graceful and kind", "FEMALE", 1.15, "Calm", "Wild Mammals"),
+        AnimalPreset("Panda", "\uD83D\uDC3C", "#3D4C45", "Cheerful foodie", "MALE", 0.92, "Chill", "Wild Mammals"),
+        AnimalPreset("Giraffe", "\uD83E\uDD92", "#D9A436", "Tall optimist", "FEMALE", 1.08, "Bright", "Wild Mammals"),
+        AnimalPreset("Zebra", "\uD83E\uDD93", "#4F5A62", "Fast and musical", "MALE", 1.02, "Upbeat", "Wild Mammals"),
+        AnimalPreset("Wolf", "\uD83D\uDC3A", "#5B6C7A", "Protective dreamer", "MALE", 0.80, "Hero", "Wild Mammals"),
+        AnimalPreset("Squirrel", "\uD83D\uDC3F\uFE0F", "#B86B34", "Super speedy collector", "ANIMAL", 1.52, "Zippy", "Wild Mammals"),
+        AnimalPreset("Kangaroo", "\uD83E\uDD98", "#C47D3B", "Bouncy adventurer", "FEMALE", 1.14, "Bouncy", "Wild Mammals"),
+
+        // Pets & Farm
+        AnimalPreset("Rabbit", "\uD83D\uDC30", "#E38BA7", "Quick and curious", "FEMALE", 1.38, "Sweet", "Pets & Farm"),
+        AnimalPreset("Dog", "\uD83D\uDC36", "#B67C43", "Loyal and joyful", "MALE", 1.12, "Buddy", "Pets & Farm"),
+        AnimalPreset("Cat", "\uD83D\uDC31", "#D98A4E", "Smart and witty", "FEMALE", 1.25, "Clever", "Pets & Farm"),
+        AnimalPreset("Horse", "\uD83D\uDC34", "#8B5232", "Swift and encouraging", "FEMALE", 0.95, "Swift", "Pets & Farm"),
+        AnimalPreset("Cow", "\uD83D\uDC2E", "#5A625E", "Friendly farm neighbor", "FEMALE", 0.88, "Warm", "Pets & Farm"),
+
+        // Birds, Reptiles & Aquatic
+        AnimalPreset("Crocodile", "\uD83D\uDC0A", "#3B7A4A", "Goofy river guardian", "MALE", 0.68, "Comic", "Birds, Reptiles & Aquatic"),
+        AnimalPreset("Penguin", "\uD83D\uDC27", "#2B4C7E", "Bubbly explorer", "FEMALE", 1.30, "Peppy", "Birds, Reptiles & Aquatic"),
+        AnimalPreset("Parrot", "\uD83E\uDD9C", "#139A8A", "Chatty storyteller", "ANIMAL", 1.48, "Talker", "Birds, Reptiles & Aquatic"),
+        AnimalPreset("Dinosaur", "\uD83E\uDD95", "#2E9C62", "Big-hearted dino pal", "MALE", 0.65, "Epic", "Birds, Reptiles & Aquatic"),
+
+        // People & Humans
+        AnimalPreset("Hero Boy", "\uD83E\uDDD2", "#2C7DA0", "Brave kid adventurer", "MALE", 1.22, "Hero", "People & Humans", isHuman = true),
+        AnimalPreset("Explorer Girl", "\uD83D\uDC67", "#D95D7A", "Curious map maker", "FEMALE", 1.32, "Scout", "People & Humans", isHuman = true),
+        AnimalPreset("Wise Elder", "\uD83E\uDDD3", "#6C6A8A", "Gentle village storyteller", "MALE", 0.78, "Wise", "People & Humans", isHuman = true),
+        AnimalPreset("Village Farmer", "\uD83E\uDDD1\u200D\uD83C\uDF3E", "#5A8F47", "Warm-hearted grower", "MALE", 0.90, "Kind", "People & Humans", isHuman = true),
+        AnimalPreset("Friendly Teacher", "\uD83E\uDDD1\u200D\uD83C\uDFEB", "#3F788C", "Encouraging mentor", "FEMALE", 1.08, "Mentor", "People & Humans", isHuman = true),
+        AnimalPreset("Young Scientist", "\uD83E\uDDD1\u200D\uD83D\uDD2C", "#168F86", "Bright gadget inventor", "FEMALE", 1.18, "Brainy", "People & Humans", isHuman = true),
+        AnimalPreset("Royal Princess", "\uD83D\uDC78", "#B563A8", "Cheerful kingdom leader", "FEMALE", 1.26, "Royal", "People & Humans", isHuman = true),
+        AnimalPreset("Forest Guide", "\uD83E\uDDD1\u200D\u2708\uFE0F", "#3D7A56", "Calm trail protector", "MALE", 0.92, "Guide", "People & Humans", isHuman = true),
+        AnimalPreset("Cheerful Chef", "\uD83E\uDDD1\u200D\uD83C\uDF73", "#D47A2A", "Joyful feast maker", "MALE", 1.02, "Sunny", "People & Humans", isHuman = true),
+        AnimalPreset("Astronaut Kid", "\uD83E\uDDD1\u200D\uD83D\uDE80", "#4A5899", "Fearless star dreamer", "FEMALE", 1.28, "Cosmic", "People & Humans", isHuman = true),
     )
 
     val backgroundPresets: List<BackgroundPreset> = listOf(
@@ -376,9 +414,29 @@ object WildToonCatalog {
         ),
     )
 
-    fun findAnimal(species: String): AnimalPreset =
-        animalPresets.firstOrNull { it.species.equals(species, ignoreCase = true) }
-            ?: animalPresets.first()
+    fun findAnimal(species: String): AnimalPreset {
+        val cleaned = species
+            .replace(Regex("\\s*#\\d+\\s*$"), "")
+            .trim()
+        animalPresets.firstOrNull { it.species.equals(cleaned, ignoreCase = true) }?.let { return it }
+        animalPresets
+            .sortedByDescending { it.species.length }
+            .firstOrNull { cleaned.contains(it.species, ignoreCase = true) }
+            ?.let { return it }
+        return animalPresets.first()
+    }
+
+    fun nextCastLabel(baseSpecies: String, variant: String, existingCast: List<String>): String {
+        val candidateBase = if (variant == "Standard" || variant.isBlank()) baseSpecies else "$variant $baseSpecies"
+        if (existingCast.none { it.equals(candidateBase, ignoreCase = true) }) {
+            return candidateBase
+        }
+        var counter = 2
+        while (existingCast.any { it.equals("$candidateBase #$counter", ignoreCase = true) }) {
+            counter++
+        }
+        return "$candidateBase #$counter"
+    }
 
     fun findBackground(name: String): BackgroundPreset =
         backgroundPresets.firstOrNull { it.name.equals(name, ignoreCase = true) }

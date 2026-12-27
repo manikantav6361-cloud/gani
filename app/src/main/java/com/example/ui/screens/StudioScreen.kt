@@ -28,8 +28,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
@@ -62,6 +64,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -89,8 +92,10 @@ import com.example.data.CartoonProject
 import com.example.data.StoryboardScene
 import com.example.data.WildToonCatalog
 import com.example.media.MediaCacheAndImport
+import com.example.ui.components.AnimatedCharacterActorsRow
 import com.example.ui.components.SampleArtworkImage
 import com.example.ui.components.ScrollableOptionChips
+import com.example.ui.components.parseActorAction
 import kotlinx.coroutines.delay
 
 @Composable
@@ -118,6 +123,7 @@ fun StudioScreen(
 ) {
     val context = LocalContext.current
     var isPlaying by remember { mutableStateOf(false) }
+    var showAnimatedCast by remember { mutableStateOf(true) }
     var editingSceneIndex by remember { mutableStateOf<Int?>(null) }
 
     val scenes = project.scenes
@@ -193,6 +199,8 @@ fun StudioScreen(
                         aspectFloat = aspectFloat,
                         isPlaying = isPlaying,
                         isSpeaking = isSpeaking,
+                        showAnimatedCast = showAnimatedCast,
+                        onToggleAnimatedCast = { showAnimatedCast = !showAnimatedCast },
                     )
                 }
 
@@ -247,6 +255,20 @@ fun StudioScreen(
                                 ) {
                                     Icon(Icons.Rounded.SkipNext, contentDescription = stringResource(R.string.cd_next_scene))
                                 }
+                                IconButton(
+                                    onClick = {
+                                        if (activeScene.dialogue.isNotBlank()) {
+                                            onSpeakDialogue(activeScene.dialogue, activeScene.speaker)
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("studio_speak_animate_button"),
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.VolumeUp,
+                                        contentDescription = "Speak and animate active scene",
+                                        tint = if (isSpeaking) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                                    )
+                                }
                                 IconButton(onClick = onToggleMusic) {
                                     Icon(
                                         if (musicEnabled) Icons.Rounded.MusicNote else Icons.Rounded.MusicOff,
@@ -263,9 +285,9 @@ fun StudioScreen(
                                 }
                             }
                             Text(
-                                text = "Scene ${safeIndex + 1}/${scenes.size} • Voice: ${project.language} TTS • Synth Score: ${if (musicEnabled) project.musicMood else "Muted"}",
+                                text = "Scene ${safeIndex + 1}/${scenes.size} • Action: ${parseActorAction(activeScene.action).name.lowercase().replace('_', ' ')} • Lip-sync: ${if (isSpeaking || isPlaying) "LIVE" else "Ready"}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (isSpeaking || isPlaying) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -374,6 +396,7 @@ fun StudioScreen(
         if (scene != null) {
             EditSceneDialog(
                 scene = scene,
+                projectCast = project.characterNames,
                 onDismiss = { editingSceneIndex = null },
                 onSave = { updated ->
                     onUpdateScene(idx, updated)
@@ -392,6 +415,8 @@ private fun AnimatedPreviewStage(
     aspectFloat: Float,
     isPlaying: Boolean,
     isSpeaking: Boolean,
+    showAnimatedCast: Boolean,
+    onToggleAnimatedCast: () -> Unit,
 ) {
     val bgPreset = remember(scene.background) { WildToonCatalog.findBackground(scene.background) }
     val speakerPreset = remember(scene.speaker) { WildToonCatalog.findAnimal(scene.speaker.ifBlank { "Fox" }) }
@@ -480,11 +505,25 @@ private fun AnimatedPreviewStage(
             }
         }
 
-        // Top badges
+        // Live Animated Character Actors with action movement & mouth lip-sync
+        if (showAnimatedCast) {
+            AnimatedCharacterActorsRow(
+                scene = scene,
+                isTalkingActive = isSpeaking || isPlaying,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        top = 48.dp,
+                        bottom = if (project.subtitlesEnabled && scene.dialogue.isNotBlank()) 66.dp else 30.dp,
+                    ),
+            )
+        }
+
+        // Top badges + Cast visibility toggle
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -496,13 +535,33 @@ private fun AnimatedPreviewStage(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
-            Surface(color = Color.Black.copy(alpha = 0.6f), shape = RoundedCornerShape(10.dp)) {
-                Text(
-                    "${scene.timeOfDay} • ${scene.weather}",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    color = if (showAnimatedCast) MaterialTheme.colorScheme.primary.copy(alpha = 0.88f) else Color.Black.copy(alpha = 0.6f),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clickable { onToggleAnimatedCast() }
+                        .testTag("studio_toggle_cast_button"),
+                ) {
+                    Text(
+                        if (showAnimatedCast) "Cast On" else "Cast Off",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
+                Surface(color = Color.Black.copy(alpha = 0.6f), shape = RoundedCornerShape(10.dp)) {
+                    Text(
+                        "${scene.timeOfDay} • ${scene.weather}",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
             }
         }
 
@@ -511,8 +570,8 @@ private fun AnimatedPreviewStage(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.82f))))
-                .padding(14.dp),
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.84f))))
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (scene.speaker.isNotBlank()) {
@@ -665,26 +724,38 @@ private fun SceneEditorCard(
 @Composable
 private fun EditSceneDialog(
     scene: StoryboardScene,
+    projectCast: List<String>,
     onDismiss: () -> Unit,
     onSave: (StoryboardScene) -> Unit,
 ) {
     var title by remember { mutableStateOf(scene.title) }
     var dialogue by remember { mutableStateOf(scene.dialogue) }
     var action by remember { mutableStateOf(scene.action) }
+    var speaker by remember { mutableStateOf(scene.speaker.ifBlank { scene.characters.firstOrNull().orEmpty() }) }
     var background by remember { mutableStateOf(scene.background) }
     var camera by remember { mutableStateOf(scene.cameraAngle) }
     var expression by remember { mutableStateOf(scene.expression) }
     var duration by remember { mutableStateOf(scene.durationSec.toString()) }
+    val speakerOptions = remember(projectCast, scene.characters) {
+        (scene.characters + projectCast + WildToonCatalog.animalPresets.map { it.species })
+            .filter { it.isNotBlank() }
+            .distinct()
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Edit Scene ${scene.sceneNumber}") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = dialogue, onValueChange = { dialogue = it }, label = { Text("Dialogue") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = action, onValueChange = { action = it }, label = { Text("Action") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = action, onValueChange = { action = it }, label = { Text("Action (e.g. jump, wave, dance, swim, fly)") }, minLines = 2, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = duration, onValueChange = { duration = it.filter(Char::isDigit) }, label = { Text("Duration (sec)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text("Speaker (Lip-Sync)", style = MaterialTheme.typography.labelSmall)
+                ScrollableOptionChips(speakerOptions, speaker, { speaker = it })
                 Text("Background", style = MaterialTheme.typography.labelSmall)
                 ScrollableOptionChips(WildToonCatalog.backgroundPresets.map { it.name }, background, { background = it })
                 Text("Camera Angle", style = MaterialTheme.typography.labelSmall)
@@ -696,11 +767,16 @@ private fun EditSceneDialog(
         confirmButton = {
             Button(
                 onClick = {
+                    val updatedChars = if (speaker.isNotBlank() && scene.characters.none { it.equals(speaker, true) }) {
+                        (scene.characters + speaker).distinct()
+                    } else scene.characters
                     onSave(
                         scene.copy(
                             title = title.ifBlank { scene.title },
                             dialogue = dialogue,
                             action = action,
+                            speaker = speaker,
+                            characters = updatedChars,
                             background = background,
                             cameraAngle = camera,
                             expression = expression,
